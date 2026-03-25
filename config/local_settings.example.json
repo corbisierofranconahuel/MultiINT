@@ -1,0 +1,16 @@
+{
+  "host": "127.0.0.1",
+  "port": 8700,
+  "refresh_interval_sec": 15,
+  "language": "es",
+  "theme": "intel_blue",
+  "workspace_root": "C:\\MultiINT\\workspace",
+  "export_root": "C:\\MultiINT\\exports",
+  "enabled_modules": [
+    "imint",
+    "geoint",
+    "cybint",
+    "socmint",
+    "threat_monitoring"
+  ]
+}

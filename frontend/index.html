@@ -1,0 +1,505 @@
+﻿<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MultiInt Plataforma</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+  <link rel="stylesheet" href="/static/vendor/leaflet.css" />
+</head>
+<body data-theme="intel_blue">
+  <div class="noise"></div>
+  <main class="layout">
+    <header class="topbar panel">
+      <div>
+        <p id="eyebrowText" class="eyebrow">MultiINT / Localhost</p>
+        <h1 id="appTitle">Comando MultiInt</h1>
+      </div>
+      <div class="status-badges">
+        <button id="apiBadge" class="badge badge-action" type="button">Local API: ...</button>
+        <span id="osintBadge" class="badge" title="Solo fuentes abiertas (OSINT). Sin intrusiones.">OSINT Only</span>
+        <button id="legalBadge" class="badge badge-action" type="button">Legal Guardrails</button>
+        <button id="guideBadge" class="badge badge-action" type="button">Guia</button>
+        <button id="settingsBadge" class="badge badge-action" type="button">Local Settings</button>
+      </div>
+    </header>
+
+    <section class="left-col">
+      <article class="panel action-panel">
+        <h2 id="actionPanelTitle">Consulta Operativa</h2>
+        <label id="moduleLabel" for="module">Modulo</label>
+        <select id="module">
+          <option value="imint">IMINT</option>
+          <option value="geoint">GEOINT</option>
+          <option value="cybint">CYBINT</option>
+          <option value="socmint">SOCMINT</option>
+          <option value="threat_monitoring">Threat Intel Monitoring</option>
+        </select>
+
+        <div class="action-controls" data-modules="imint,geoint,cybint,socmint">
+          <div data-modules="geoint">
+            <label id="geoQueryTypeLabel" for="geoQueryType">Modo GEOINT</label>
+            <select id="geoQueryType">
+              <option value="auto">Auto</option>
+              <option value="coords">Coordenadas</option>
+              <option value="address">Direccion</option>
+              <option value="place">Lugar</option>
+              <option value="live">Eventos live</option>
+            </select>
+            <label id="geoEventTypeLabel" for="geoEventType">Tipo de evento</label>
+            <select id="geoEventType">
+              <option value="all">Todos</option>
+              <option value="earthquake">Sismos</option>
+              <option value="wildfire">Incendios</option>
+              <option value="volcano">Volcanes</option>
+              <option value="storm">Tormentas / Inundaciones</option>
+            </select>
+            <p id="geoQueryHint" class="muted">Auto detecta coordenadas, direcciones o nombres de lugar.</p>
+          </div>
+
+          <div data-modules="cybint">
+            <label id="cybintQueryTypeLabel" for="cybintQueryType">Modo CYBINT</label>
+            <select id="cybintQueryType">
+              <option value="auto">Auto</option>
+              <option value="ioc">IOC</option>
+              <option value="exploit">CVE / Exploit</option>
+              <option value="malware">Malware</option>
+            </select>
+            <p id="cybintQueryHint" class="muted">Selecciona si buscas IOC, vulnerabilidades explotables o contexto de malware.</p>
+          </div>
+
+          <label id="queryLabel" for="query">Consulta</label>
+          <textarea id="query" rows="5" placeholder="Ej: actividad coordinada #tag 40.4168,-3.7038"></textarea>
+
+          <div class="filter-grid" data-modules="socmint,cybint">
+            <div>
+              <label id="recentDaysLabel" for="recentDays">Ultimos dias</label>
+              <input id="recentDays" type="number" min="1" max="30" value="7" />
+            </div>
+            <div>
+              <label id="preferredSourceLabel" for="preferredSource">Fuente</label>
+              <select id="preferredSource">
+                <option value="">Todas</option>
+                <option value="reddit">Reddit</option>
+                <option value="youtube">YouTube</option>
+                <option value="mastodon">Mastodon</option>
+                <option value="gdelt">GDELT</option>
+                <option value="google news rss">Google News RSS</option>
+                <option value="bing news rss">Bing News RSS</option>
+                <option value="cisa">CISA KEV</option>
+                <option value="urlhaus">URLhaus</option>
+                <option value="openphish">OpenPhish</option>
+              </select>
+            </div>
+            <div>
+              <label id="countryLabel" for="country">Pais (texto/codigo)</label>
+              <input id="country" type="text" placeholder="AR, US, argentina..." />
+            </div>
+          </div>
+
+          <div class="button-row">
+            <button id="run">Procesar Analisis</button>
+            <button id="clear" type="button" class="ghost">Limpiar</button>
+          </div>
+        </div>
+      </article>
+
+      <article class="panel" data-modules="imint">
+        <h2 id="imintToolsTitle">IMINT Tools</h2>
+        <label id="imintFileLabel" for="imintFile">Cargar Imagen</label>
+        <input id="imintFile" type="file" accept="image/*" />
+        <label for="imintCompareFile">Comparar con segunda imagen</label>
+        <input id="imintCompareFile" type="file" accept="image/*" />
+        <button id="analyzeImage" type="button" class="ghost">Analizar Imagen</button>
+        <button id="compareImage" type="button" class="ghost">Comparar Imagenes</button>
+        <div class="imint-preview-grid">
+          <div class="imint-preview-card">
+            <h3>Preview A</h3>
+            <img id="imintPreviewPrimary" class="imint-preview" alt="Preview principal" />
+          </div>
+          <div class="imint-preview-card">
+            <h3>Preview B</h3>
+            <img id="imintPreviewSecondary" class="imint-preview" alt="Preview secundaria" />
+          </div>
+        </div>
+      </article>
+
+      <article class="panel" data-modules="imint">
+        <div class="section-title-row">
+          <h2>IMINT Overview</h2>
+          <span id="imintStatus" class="pill">idle</span>
+        </div>
+        <div id="imintOverview" class="imint-grid">
+          <p class="muted">Sin analisis de imagen.</p>
+        </div>
+      </article>
+
+      <article class="panel" data-modules="imint">
+        <div class="section-title-row">
+          <h2>IMINT Compare</h2>
+          <span id="imintCompareStatus" class="pill">idle</span>
+        </div>
+        <div id="imintCompareOverview" class="imint-grid">
+          <p class="muted">Sin comparacion cargada.</p>
+        </div>
+      </article>
+
+      <article class="panel" data-modules="socmint">
+        <h2 id="socmintToolsTitle">SOCMINT Tools</h2>
+        <label id="profileUserLabel" for="profileUser">Buscar Usuario</label>
+        <input id="profileUser" type="text" placeholder="@usuario o nombre" />
+        <button id="checkProfile" type="button" class="ghost">Verificar Perfiles</button>
+        <div id="profileResults" class="findings-list">
+          <p class="muted">Sin busquedas de perfil.</p>
+        </div>
+      </article>
+
+      <article class="panel" data-modules="cybint">
+        <h2 id="cybintFocusTitle">CYBINT Focus</h2>
+        <div class="future-grid">
+          <div class="future-card">
+            <h3>IOC</h3>
+            <p>IPs, dominios, URLs, hashes y reputacion tecnica.</p>
+          </div>
+          <div class="future-card">
+            <h3>CVE / Exploit</h3>
+            <p>Busqueda de vulnerabilidades explotadas, RCE y exposicion activa.</p>
+          </div>
+          <div class="future-card">
+            <h3>Malware</h3>
+            <p>Familias, loaders, ransomware y contexto de campana.</p>
+          </div>
+        </div>
+      </article>
+
+      <article class="panel" data-modules="imint,geoint,cybint,socmint">
+        <div class="section-title-row">
+          <h2 id="pipelineTitle">Pipeline</h2>
+          <span id="pipelineState" class="pill">idle</span>
+        </div>
+        <ul id="pipeline" class="pipeline-list"></ul>
+      </article>
+
+      <article class="panel">
+        <div class="section-title-row">
+          <h2 id="sourcesTitle">Fuentes Sugeridas</h2>
+          <span id="sourceCount" class="pill">0</span>
+        </div>
+        <div id="sources" class="source-grid">
+          <p class="muted">Cargando fuentes...</p>
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="section-title-row">
+          <h2 id="sessionLogTitle">Bitacora de Sesion</h2>
+          <div class="inline-actions">
+            <button id="exportLogJson" class="ghost" type="button">Exportar JSON</button>
+            <button id="exportLogCsv" class="ghost" type="button">Exportar CSV</button>
+          </div>
+        </div>
+        <div id="sessionLog" class="finding-list-compact">
+          <p class="muted">Sin eventos registrados en esta sesion.</p>
+        </div>
+      </article>
+    </section>
+
+    <section class="right-col">
+      <article class="panel" data-modules="imint,geoint,cybint,socmint">
+        <div class="section-title-row">
+          <h2 id="resultTitle">Resultado</h2>
+          <span id="resultStatus" class="pill">idle</span>
+        </div>
+        <p id="resultSummary" class="summary muted">Sin ejecuciones.</p>
+        <div id="resultVisual" class="result-grid">
+          <p class="muted">Sin resultado estructurado.</p>
+        </div>
+        <details class="result-raw">
+          <summary>JSON tecnico</summary>
+          <pre id="resultJson" class="json-view">{}</pre>
+        </details>
+      </article>
+
+      <article class="panel" data-modules="threat_monitoring">
+        <div class="section-title-row">
+          <h2 id="threatMonitoringTitle">Threat Intel Monitoring</h2>
+          <span class="pill">Kaspersky Cybermap</span>
+        </div>
+        <div class="threat-grid">
+          <section class="widget-card widget-iframe">
+            <header>
+              <h3>Kaspersky Cybermap</h3>
+              <span class="pill">Live</span>
+            </header>
+            <iframe
+              title="Kaspersky Cybermap"
+              src="https://cybermap.kaspersky.com/es/widget/dynamic/dark"
+              loading="lazy"
+              referrerpolicy="no-referrer"
+              allowfullscreen
+            ></iframe>
+          </section>
+
+          <section class="widget-card">
+            <header>
+              <h3>Shadowserver Dashboard</h3>
+              <span class="pill">Public</span>
+            </header>
+            <p>Acceso directo al portal de estadisticas agregadas.</p>
+            <p id="shadowserverMeta" class="widget-meta">Estado: Portal</p>
+            <div class="widget-actions">
+              <a class="map-link" href="https://www.shadowserver.org/statistics/" target="_blank" rel="noopener noreferrer">Abrir Shadowserver</a>
+            </div>
+          </section>
+
+          <section class="widget-card">
+            <header>
+              <h3>CISA Alerts & Advisories</h3>
+              <span id="cisaStatus" class="pill">Gov</span>
+            </header>
+            <p>Alertas y comunicados oficiales. Recomendado para validacion.</p>
+            <p id="cisaMeta" class="widget-meta">Estado: verificando...</p>
+            <ul id="cisaWidget" class="widget-list"></ul>
+            <div class="widget-actions">
+              <a class="map-link" href="https://www.cisa.gov/ncas" target="_blank" rel="noopener noreferrer">Abrir CISA</a>
+            </div>
+          </section>
+
+          <section class="widget-card">
+            <header>
+              <h3>URLhaus</h3>
+              <span id="urlhausStatus" class="pill">IOC Feed</span>
+            </header>
+            <p>Repositorio publico de URLs maliciosas reportadas.</p>
+            <p id="urlhausMeta" class="widget-meta">Estado: verificando...</p>
+            <ul id="urlhausWidget" class="widget-list"></ul>
+            <div class="widget-actions">
+              <a class="map-link" href="https://urlhaus.abuse.ch/browse/" target="_blank" rel="noopener noreferrer">Abrir URLhaus</a>
+            </div>
+          </section>
+
+          <section class="widget-card">
+            <header>
+              <h3>OpenPhish</h3>
+              <span id="openphishStatus" class="pill">Phishing</span>
+            </header>
+            <p>Feed abierto de URLs de phishing reportadas.</p>
+            <p id="openphishMeta" class="widget-meta">Estado: verificando...</p>
+            <ul id="openphishWidget" class="widget-list"></ul>
+            <div class="widget-actions">
+              <a class="map-link" href="https://openphish.com/" target="_blank" rel="noopener noreferrer">Abrir OpenPhish</a>
+            </div>
+          </section>
+        </div>
+      </article>
+
+      <article class="panel" data-modules="geoint">
+        <h2 id="geointWorkspaceTitle">GEOINT Workspace</h2>
+        <div class="tab-row">
+          <button class="tab-btn active" data-tab="geo_map" type="button">Mapa</button>
+          <button class="tab-btn" data-tab="geo_frames" type="button">Frames</button>
+          <button class="tab-btn" data-tab="geo_future" type="button">Futuro</button>
+        </div>
+
+        <div class="geo-tab active" data-tab-panel="geo_map">
+          <div id="geoMap" class="map-view"></div>
+        </div>
+
+        <div class="geo-tab" data-tab-panel="geo_frames">
+          <div class="frame-grid">
+            <div class="map-card">
+              <h3>OpenStreetMap</h3>
+              <div id="osmMini" class="mini-map"></div>
+              <a id="osmLink" class="map-link" target="_blank" rel="noopener noreferrer">Abrir OSM</a>
+            </div>
+            <div class="map-card">
+              <h3>USGS Earthquakes</h3>
+              <div id="usgsMini" class="mini-map"></div>
+              <a id="usgsLink" class="map-link" target="_blank" rel="noopener noreferrer">Abrir USGS Map</a>
+            </div>
+            <div class="map-card">
+              <h3>NASA FIRMS</h3>
+              <div id="firmsMini" class="mini-map"></div>
+              <a id="firmsLink" class="map-link" target="_blank" rel="noopener noreferrer">Abrir FIRMS Map</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="geo-tab" data-tab-panel="geo_future">
+          <div class="future-grid">
+            <div class="future-card">
+              <h3>Capas Historicas</h3>
+              <p>Comparar eventos y cambios territoriales por fecha.</p>
+            </div>
+            <div class="future-card">
+              <h3>Heatmaps</h3>
+              <p>Mapa de calor por intensidad, frecuencia o severidad.</p>
+            </div>
+            <div class="future-card">
+              <h3>Comparador Multi-Mapa</h3>
+              <p>Vista paralela para analizar distintas fuentes al mismo tiempo.</p>
+            </div>
+            <div class="future-card">
+              <h3>Alertas Geo</h3>
+              <p>Notificaciones cuando nuevas coordenadas entren en un area.</p>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="panel" data-modules="socmint,cybint">
+        <div class="section-title-row">
+          <h2 id="findingsTitle">Hallazgos OSINT</h2>
+          <span id="filterStats" class="pill">filtros: n/d</span>
+        </div>
+        <div id="findings" class="findings-list">
+          <p class="muted">Sin hallazgos aun.</p>
+        </div>
+        <div class="inline-actions findings-pagination">
+          <button id="findingsPrev" class="ghost" type="button">Anterior</button>
+          <span id="findingsPageInfo" class="pill">Pagina 1/1</span>
+          <button id="findingsNext" class="ghost" type="button">Siguiente</button>
+        </div>
+      </article>
+
+      <article class="panel" data-modules="cybint">
+        <h2 id="entityGraphTitle">Entity Graph</h2>
+        <svg id="graphView" class="graph-view" viewBox="0 0 520 260" preserveAspectRatio="xMidYMid meet"></svg>
+      </article>
+
+      <article class="panel">
+        <h2 id="creditsTitle">Creditos</h2>
+        <p id="creditsText">Proyecto y direccion: Franco Nahuel Corbisiero.</p>
+        <p id="creditsNote" class="muted">Incluir este credito en instalador y distribucion futura.</p>
+      </article>
+
+      <article class="panel">
+        <h2 id="legalPanelTitle">Guardrails Legales</h2>
+        <ul id="guardrails" class="guardrail-list">
+          <li>Solo fuentes abiertas o autorizadas.</li>
+          <li>No intrusiones ni acceso no autorizado.</li>
+          <li>Minimizacion de datos personales.</li>
+        </ul>
+      </article>
+
+      <article class="panel">
+        <h2 id="activityTitle">Actividad</h2>
+        <ul id="activity" class="activity-list">
+          <li>Consola iniciada. Esperando consulta...</li>
+        </ul>
+      </article>
+    </section>
+  </main>
+
+  <div id="guardrailsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="guardrailsTitle">
+    <div class="modal-content panel">
+      <div class="section-title-row">
+        <h2 id="guardrailsTitle">Guardrails Legales</h2>
+        <button id="closeGuardrails" class="ghost" type="button">Cerrar</button>
+      </div>
+      <ul class="guardrail-list">
+        <li>Solo fuentes abiertas o autorizadas.</li>
+        <li>No intrusiones ni acceso no autorizado.</li>
+        <li>Minimizacion de datos personales y privacidad por diseno.</li>
+        <li>Registro y trazabilidad para auditoria.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-content panel">
+      <div class="section-title-row">
+        <h2 id="settingsTitle">Configuracion Local</h2>
+        <button id="closeSettings" class="ghost" type="button">Cerrar</button>
+      </div>
+      <div class="settings-grid">
+        <div>
+          <label for="settingHost">Host</label>
+          <input id="settingHost" type="text" />
+        </div>
+        <div>
+          <label for="settingPort">Puerto</label>
+          <input id="settingPort" type="number" min="1" max="65535" />
+        </div>
+        <div>
+          <label for="settingRefresh">Refresco widgets (seg)</label>
+          <input id="settingRefresh" type="number" min="5" max="600" />
+        </div>
+        <div>
+          <label for="settingLanguage">Idioma</label>
+          <select id="settingLanguage">
+            <option value="es">Espanol</option>
+            <option value="en">English</option>
+          </select>
+        </div>
+        <div>
+          <label for="settingTheme">Tema visual</label>
+          <select id="settingTheme">
+            <option value="intel_blue">Intel Blue</option>
+            <option value="cyberpunk">Cyberpunk</option>
+            <option value="tactical_sand">Tactical Sand</option>
+          </select>
+        </div>
+        <div>
+          <label for="settingWorkspace">Ruta de trabajo</label>
+          <input id="settingWorkspace" type="text" />
+        </div>
+        <div>
+          <label for="settingExport">Ruta de exportacion</label>
+          <input id="settingExport" type="text" />
+        </div>
+      </div>
+      <div class="module-toggle-grid">
+        <label><input id="toggleImint" type="checkbox" /> IMINT</label>
+        <label><input id="toggleGeoint" type="checkbox" /> GEOINT</label>
+        <label><input id="toggleCybint" type="checkbox" /> CYBINT</label>
+        <label><input id="toggleSocmint" type="checkbox" /> SOCMINT</label>
+        <label><input id="toggleThreatMonitoring" type="checkbox" /> Threat Intel Monitoring</label>
+      </div>
+      <p class="muted">El puerto se aplicara cuando reinicies con `.\scripts\run.ps1`.</p>
+      <div class="inline-actions">
+        <button id="saveSettings" type="button">Guardar configuracion</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="guideModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+    <div class="modal-content panel">
+      <div class="section-title-row">
+        <h2 id="guideTitle">Guia Operativa</h2>
+        <button id="closeGuide" class="ghost" type="button">Cerrar</button>
+      </div>
+      <div class="settings-grid">
+        <div>
+          <label id="guideModuleLabel" for="guideModule">Seccion</label>
+          <select id="guideModule">
+            <option value="general">General</option>
+            <option value="imint">IMINT</option>
+            <option value="geoint">GEOINT</option>
+            <option value="cybint">CYBINT</option>
+            <option value="socmint">SOCMINT</option>
+              <option value="threat_monitoring">Threat Intel Monitoring</option>
+          </select>
+        </div>
+      </div>
+      <div id="guideContent" class="future-grid"></div>
+      <div class="inline-actions">
+        <button id="guidePrev" class="ghost" type="button">Paso anterior</button>
+        <span id="guideStepInfo" class="pill">Paso 1/1</span>
+        <button id="guideNext" class="ghost" type="button">Paso siguiente</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/vendor/leaflet.js"></script>
+  <script src="/static/js/imint-view.js"></script>
+  <script src="/static/js/result-view.js"></script>
+  <script src="/static/js/geoint-map.js"></script>
+  <script src="/static/js/threat-widgets.js"></script>
+  <script src="/static/js/settings-ui.js"></script>
+  <script src="/static/js/findings-view.js"></script>
+  <script src="/static/js/session-log.js"></script>
+  <script src="/static/js/guide-modals.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
