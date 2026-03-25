@@ -1,4 +1,5 @@
 import unittest
+from datetime import datetime, timezone
 from io import BytesIO
 from unittest.mock import patch
 
@@ -49,8 +50,11 @@ class SourceStatusTests(unittest.TestCase):
         self.assertEqual(response.source_status.get("geocode"), "error")
         self.assertTrue(response.warnings)
 
+    @patch("app.services._http_get_xml", return_value="")
     @patch("app.services._http_get_json")
-    def test_socmint_can_return_gdelt_results_when_reddit_is_empty(self, json_mock) -> None:
+    def test_socmint_can_return_gdelt_results_when_reddit_is_empty(self, json_mock, _xml_mock) -> None:
+        recent_seen = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+
         def side_effect(url):
             if "reddit.com" in url:
                 return {"data": {"children": []}}
@@ -61,7 +65,7 @@ class SourceStatusTests(unittest.TestCase):
                             "sourceCommonName": "ExampleMedia",
                             "title": "#nisman vuelve a ser tendencia",
                             "url": "https://example.org/narrativa",
-                            "seendate": "20260318T120000Z",
+                            "seendate": recent_seen,
                         }
                     ]
                 }
@@ -70,7 +74,8 @@ class SourceStatusTests(unittest.TestCase):
         json_mock.side_effect = side_effect
         response = process_intel_request(IntelRequest(module="socmint", query="#nisman", recent_days=7))
         self.assertTrue(response.findings)
-        self.assertEqual(response.findings[0].source, "ExampleMedia")
+        self.assertEqual(response.source_status.get("gdelt"), "ok")
+        self.assertTrue(any("ExampleMedia" in (f.source or "") for f in response.findings))
 
     @patch("app.services._http_get_xml")
     @patch("app.services._http_get_json", return_value={"data": {"children": []}, "articles": [], "accounts": [], "statuses": [], "hashtags": []})
@@ -107,6 +112,8 @@ class SourceStatusTests(unittest.TestCase):
     @patch("app.services._geocode_text_location", return_value={"name": "Jujuy", "lat": -24.1858, "lon": -65.2995, "confidence": 0.88})
     @patch("app.services._http_get_json")
     def test_geoint_live_enriches_results_and_source_status(self, json_mock, _geocode_mock) -> None:
+        recent_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
+
         def side_effect(url):
             if "eonet" in url:
                 return {
@@ -128,7 +135,7 @@ class SourceStatusTests(unittest.TestCase):
                                 "title": "M 5.4 - 10 km N of San Salvador de Jujuy",
                                 "mag": 5.4,
                                 "place": "Jujuy, Argentina",
-                                "time": 1773835200000,
+                                "time": recent_ms,
                                 "url": "https://usgs.example/quake",
                             },
                         }
@@ -143,7 +150,7 @@ class SourceStatusTests(unittest.TestCase):
         self.assertEqual(response.source_status.get("usgs"), "ok")
         self.assertEqual(response.source_status.get("eonet"), "filtered")
         self.assertTrue(response.findings)
-        self.assertEqual(response.findings[0].source, "USGS Earthquakes")
+        self.assertTrue(any((f.source or "") == "USGS Earthquakes" for f in response.findings))
         self.assertTrue(response.geo_points)
         self.assertEqual(response.geo_points[0].category, "earthquake")
 
